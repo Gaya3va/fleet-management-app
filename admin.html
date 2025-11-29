@@ -1,0 +1,348 @@
+<!--admin.html (Admin Dashboard)
+The admin.html page should have three main sections:
+
+Navbar
+Sidebar
+Main Content Area
+
+4.1 Sidebar – Fleet Form
+In the sidebar, create a form with the following fields:
+
+Reg No of Vehicle (text input)
+Category (select input with options: Auto, Car, Truck, Bus)
+Driver Name (text input)
+Is Available (boolean – can be a checkbox, toggle, or select: Available / Unavailable)
+"Add Fleet" Button
+On clicking "Add Fleet":
+
+Validate inputs (e.g., required fields).
+If valid, append the vehicle data into the Main Content Area as a card.
+Layout: Maintain 3 cards per row.
+
+
+4.2 Main Content – Fleet Cards
+Each fleet (vehicle) should be displayed as a card in the main content section.
+
+Each card must display:
+
+Reg No of Vehicle
+Category
+Driver Name
+Availability Status (Available / Unavailable)
+Use this image src for all the vehicle Sample Vehicle Link
+Each card must also have three buttons:
+
+Update Driver
+Change Availability
+Delete Vehicle
+
+4.3 Card Actions (Behavior)
+Update Driver Button
+
+On click, open a prompt() asking for a new driver name.
+Enter Driver and Update Driver Name, when OK button is clicked
+Change Availability Button
+
+On click:
+
+If the vehicle is currently Available, change it to Unavailable.
+If it is Unavailable, change it to Available.
+The change should be reflected immediately in the card UI.
+
+Delete Vehicle Button
+
+On click, That Particular Vehicle should be deleted and Updated Data should be Re-rendered into UI again
+As Developer, Take Care of Edge Cases & Validation
+
+(Please Note: This is second priority in this evaluation but carries minimun weightage in the score)
+
+Handle the following Edge Cases & Validation carefully:
+
+Form Validation on Add Fleet:
+Required fields should not be left empty.
+Handle invalid or missing values gracefully.
+Clear the form once Data is added
+Empty Driver Name in Prompt (Update Driver):
+If user submits empty or whitespace-only input, then Do not update the driver name
+Optionally show an alert like: "Driver name cannot be empty."
+Delete Confirmation:
+Always show a confirmation confirm() before deleting a vehicle.
+Only delete if the user confirms.
+6. Navbar – Filters & Clear Filter
+In the navbar, add:
+
+A Category Filter (select input – All, Auto, Car, Truck, Bus)
+An Availability Filter (select input – All, Available, Unavailable)
+A "Clear Filter" button
+Filtering Behavior:
+
+When a category is selected:
+
+Only show vehicles/cards of that selected category.
+When an availability is selected:
+
+Only show vehicles that match the selected availability.
+Filters can be combined - optional:
+
+e.g., Category = Car and Availability = Available should show only available cars.
+On clicking "Clear Filter":
+
+Reset filters to default (e.g., All / empty).
+Re-render and show all original data (all vehicles added so far).
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard - Fleet Management</title>
+
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; }
+
+        .navbar {
+            background: #f2f2f2;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .container {
+            display: flex;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #e8e8e8;
+            padding: 15px;
+            height: calc(100vh - 50px);
+            overflow-y: auto;
+        }
+
+        .sidebar input, .sidebar select, .sidebar button {
+            width: 100%;
+            padding: 7px;
+            margin: 8px 0;
+        }
+
+        .content {
+            flex: 1;
+            padding: 20px;
+        }
+
+        .cards-area {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .card {
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .card button {
+            margin: 5px;
+            padding: 5px 10px;
+        }
+
+        .card img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+    <label>Category:</label>
+    <select id="filterCategory">
+        <option value="All">All</option>
+        <option value="Car">Car</option>
+        <option value="Truck">Truck</option>
+        <option value="Bus">Bus</option>
+    </select>
+
+    <label>Availability:</label>
+    <select id="filterAvailability">
+        <option value="All">All</option>
+        <option value="Available">Available</option>
+        <option value="Unavailable">Unavailable</option>
+    </select>
+
+    <button id="clearFilters">Clear Filters</button>
+</div>
+
+<div class="container">
+
+    <!-- SIDEBAR FORM -->
+    <div class="sidebar">
+        <h3>Add Fleet</h3>
+
+        <label>Reg No</label>
+        <input type="text" id="regNo">
+
+        <label>Category</label>
+        <select id="category">
+            <option value="Car">Car</option>
+            <option value="Truck">Truck</option>
+            <option value="Bus">Bus</option>
+        </select>
+
+        <label>Driver</label>
+        <input type="text" id="driver">
+
+        <label>Availability</label>
+        <select id="availability">
+            <option value="Available">Available</option>
+            <option value="Unavailable">Unavailable</option>
+        </select>
+
+        <button onclick="addFleet()">Add Fleet</button>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="content">
+        <h2>Fleet Vehicles</h2>
+        <div class="cards-area" id="cardsArea"></div>
+    </div>
+
+</div>
+
+<script>
+let vehicles = [];
+
+// ------------------ RENDER UI -------------------
+function render() {
+    document.getElementById("cardsArea").innerHTML = "";
+
+    let catFilter = document.getElementById("filterCategory").value;
+    let availFilter = document.getElementById("filterAvailability").value;
+
+    let filtered = vehicles.filter(v => {
+        let matchCat = (catFilter === "All" || v.category === catFilter);
+        let matchAvail = (availFilter === "All" || v.availability === availFilter);
+        return matchCat && matchAvail;
+    });
+
+    filtered.forEach(v => {
+        let card = document.createElement("div");
+        card.className = "card";
+
+        card.innerHTML = `
+            <img src="vehicle.png" alt="Vehicle Image">
+            <p><b>Reg No:</b> ${v.regNo}</p>
+            <p><b>Category:</b> ${v.category}</p>
+            <p><b>Driver:</b> ${v.driver}</p>
+            <p><b>Status:</b> ${v.availability}</p>
+        `;
+
+        // Update Driver Button
+        let btn1 = document.createElement("button");
+        btn1.textContent = "Update Driver";
+        btn1.onclick = () => updateDriver(v.regNo);
+
+        // Change Availability
+        let btn2 = document.createElement("button");
+        btn2.textContent = "Change Availability";
+        btn2.onclick = () => changeAvailability(v.regNo);
+
+        // Delete
+        let btn3 = document.createElement("button");
+        btn3.textContent = "Delete";
+        btn3.onclick = () => deleteVehicle(v.regNo);
+
+        card.appendChild(btn1);
+        card.appendChild(btn2);
+        card.appendChild(btn3);
+
+        document.getElementById("cardsArea").appendChild(card);
+    });
+}
+
+// ------------------ ADD FLEET -------------------
+function addFleet() {
+    let reg = document.getElementById("regNo").value.trim();
+    let cat = document.getElementById("category").value;
+    let driver = document.getElementById("driver").value.trim();
+    let avail = document.getElementById("availability").value;
+
+    if (!reg || !driver) {
+        alert("All fields are required");
+        return;
+    }
+
+    // Check duplicate Reg No
+    if (vehicles.some(v => v.regNo === reg)) {
+        alert("Vehicle with this Reg No already exists");
+        return;
+    }
+
+    vehicles.push({
+        regNo: reg,
+        category: cat,
+        driver: driver,
+        availability: avail
+    });
+
+    // Clear input
+    document.getElementById("regNo").value = "";
+    document.getElementById("driver").value = "";
+    render();
+}
+
+// ------------------ UPDATE DRIVER -------------------
+function updateDriver(regNo) {
+    let newDriver = prompt("Enter new driver name:");
+
+    if (newDriver === null) return; // Cancel pressed
+    if (newDriver.trim() === "") {
+        alert("Driver name cannot be empty");
+        return;
+    }
+
+    vehicles.forEach(v => {
+        if (v.regNo === regNo) v.driver = newDriver;
+    });
+
+    render();
+}
+
+// ------------------ CHANGE AVAILABILITY -------------------
+function changeAvailability(regNo) {
+    vehicles.forEach(v => {
+        if (v.regNo === regNo) {
+            v.availability = v.availability === "Available" ? "Unavailable" : "Available";
+        }
+    });
+
+    render();
+}
+
+// ------------------ DELETE VEHICLE -------------------
+function deleteVehicle(regNo) {
+    if (confirm("Delete this vehicle?")) {
+        vehicles = vehicles.filter(v => v.regNo !== regNo);
+        render();
+    }
+}
+
+// ------------------ FILTERS -------------------
+document.getElementById("filterCategory").addEventListener("change", render);
+document.getElementById("filterAvailability").addEventListener("change", render);
+
+document.getElementById("clearFilters").addEventListener("click", () => {
+    document.getElementById("filterCategory").value = "All";
+    document.getElementById("filterAvailability").value = "All";
+    render();
+});
+</script>
+
+</body>
+</html>
